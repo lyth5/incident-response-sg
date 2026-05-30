@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل الاستجابة للحوادث السيبرانية | Incident Response Reference Guide</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap');
+        :root {
+            --primary: #00c853; --primary-dark: #009624; --secondary: #0091ea;
+            --accent: #ff6f00; --danger: #ff3e3e; --dark: #0a0a0f; --darker: #050508;
+            --card: #12121a; --card-hover: #1a1a25; --text: #e0e0e0; --text-muted: #888;
+            --border: #2a2a3a;
+            --gradient-1: linear-gradient(135deg, #00c853 0%, #0091ea 100%);
+            --gradient-2: linear-gradient(135deg, #ff6f00 0%, #ff3e3e 100%);
+            --gradient-3: linear-gradient(135deg, #7c4dff 0%, #00c853 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: var(--darker); color: var(--text); line-height: 1.8; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+        .hero {
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; position: relative;
+            background: radial-gradient(ellipse at top, rgba(0,200,83,0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom, rgba(0,145,234,0.1) 0%, transparent 50%), var(--darker);
+            padding: 2rem;
+        }
+        .hero::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: linear-gradient(rgba(0,200,83,0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0,200,83,0.03) 1px, transparent 1px);
+            background-size: 50px 50px; pointer-events: none;
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(0,200,83,0.1); border: 1px solid rgba(0,200,83,0.3);
+            padding: 0.5rem 1.5rem; border-radius: 50px; font-size: 0.9rem; color: var(--primary);
+            margin-bottom: 2rem; backdrop-filter: blur(10px);
+        }
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1.2; margin-bottom: 1.5rem;
+            background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero-subtitle { font-size: 1.3rem; color: var(--text-muted); max-width: 700px; margin-bottom: 3rem; }
+        .hero-stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2rem;
+            max-width: 900px; width: 100%;
+        }
+        .stat-item { text-align: center; padding: 1.5rem; background: rgba(255,255,255,0.03);
+                     border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(10px); }
+        .stat-number { font-size: 2.5rem; font-weight: 800; color: var(--primary); display: block; }
+        .stat-label { font-size: 0.9rem; color: var(--text-muted); }
+
+        .nav-container {
+            position: sticky; top: 0; z-index: 1000; background: rgba(5,5,8,0.9);
+            backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+        }
+        .nav { max-width: 1400px; margin: 0 auto; padding: 1rem 2rem; display: flex; gap: 0.5rem;
+               overflow-x: auto; scrollbar-width: none; }
+        .nav::-webkit-scrollbar { display: none; }
+        .nav a { color: var(--text-muted); text-decoration: none; padding: 0.5rem 1rem;
+                 border-radius: 8px; font-size: 0.9rem; white-space: nowrap; transition: all 0.3s; }
+        .nav a:hover, .nav a.active { color: var(--primary); background: rgba(0,200,83,0.1); }
+
+        .section { max-width: 1400px; margin: 0 auto; padding: 4rem 2rem; }
+        .section-title { font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem; }
+        .section-title .icon { font-size: 2rem; }
+        .section-desc { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 3rem; max-width: 800px; }
+
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 1.5rem; }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem;
+            transition: all 0.3s; position: relative; overflow: hidden;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--gradient-1); opacity: 0; transition: opacity 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); border-color: rgba(0,200,83,0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+        .card:hover::before { opacity: 1; }
+        .card-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .card-icon {
+            width: 50px; height: 50px; border-radius: 12px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.5rem;
+            background: rgba(0,200,83,0.1); color: var(--primary);
+        }
+        .card-title { font-size: 1.3rem; font-weight: 700; }
+        .card-meta { display: flex; gap: 1rem; margin-bottom: 1rem; font-size: 0.85rem; flex-wrap: wrap; }
+        .meta-tag { padding: 0.2rem 0.8rem; border-radius: 50px; background: rgba(255,255,255,0.05); color: var(--text-muted); }
+        .card-content { color: var(--text-muted); font-size: 0.95rem; }
+        .card-content ul { list-style: none; padding: 0; }
+        .card-content li { padding: 0.4rem 0; position: relative; padding-right: 1.2rem; }
+        .card-content li::before { content: '>'; position: absolute; right: 0; color: var(--primary); font-weight: bold; }
+
+        .code-block {
+            background: #0d0d12; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;
+            margin: 1rem 0; font-family: 'Fira Code', 'Consolas', monospace; font-size: 0.9rem;
+            direction: ltr; text-align: left; overflow-x: auto; position: relative;
+        }
+        .code-block .lang-label {
+            position: absolute; top: 0.5rem; right: 1rem; font-size: 0.75rem; color: var(--text-muted);
+            background: rgba(255,255,255,0.05); padding: 0.2rem 0.6rem; border-radius: 4px;
+        }
+        .code-block code { color: #a5d6ff; display: block; line-height: 1.6; }
+        .code-comment { color: #6a9955; }
+        .code-string { color: #ce9178; }
+        .code-keyword { color: #569cd6; }
+
+        .table-container { overflow-x: auto; margin: 2rem 0; border-radius: 12px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        th { background: rgba(0,200,83,0.1); color: var(--primary); padding: 1rem; text-align: right;
+             font-weight: 600; border-bottom: 2px solid var(--primary); }
+        td { padding: 1rem; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+        tr:hover td { background: rgba(255,255,255,0.02); color: var(--text); }
+
+        .timeline { position: relative; padding-right: 2rem; }
+        .timeline::before { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: var(--gradient-1); }
+        .timeline-item { position: relative; padding-right: 2rem; padding-bottom: 3rem; }
+        .timeline-item::before {
+            content: ''; position: absolute; right: -6px; top: 0.5rem; width: 14px; height: 14px;
+            border-radius: 50%; background: var(--primary); border: 3px solid var(--darker);
+        }
+        .timeline-number {
+            display: inline-block; width: 45px; height: 45px; background: var(--gradient-1);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: white; margin-bottom: 1rem; font-size: 1.2rem;
+        }
+        .timeline-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .timeline-content { color: var(--text-muted); }
+
+        .badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600; }
+        .badge-critical { background: rgba(255,62,62,0.15); color: #ff5252; }
+        .badge-high { background: rgba(255,111,0,0.15); color: #ffab40; }
+        .badge-medium { background: rgba(255,214,0,0.15); color: #ffd740; }
+        .badge-low { background: rgba(0,200,83,0.15); color: #69f0ae; }
+        .badge-info { background: rgba(0,145,234,0.15); color: #40c4ff; }
+
+        .method-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 2rem; }
+        .method-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .method-number {
+            width: 50px; height: 50px; background: var(--gradient-1); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            font-weight: 800; color: white;
+        }
+        .method-title { font-size: 1.5rem; font-weight: 700; }
+        .method-subtitle { color: var(--text-muted); font-size: 0.9rem; }
+        .techniques-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .technique-item { background: rgba(255,255,255,0.03); border-radius: 8px; padding: 1rem; border: 1px solid var(--border); }
+        .technique-item h5 { color: var(--primary); margin-bottom: 0.5rem; font-size: 0.95rem; }
+        .technique-item p { font-size: 0.85rem; color: var(--text-muted); }
+
+        .playbook-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; border-right: 4px solid var(--primary); }
+        .playbook-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .playbook-icon { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+        .playbook-title { font-size: 1.3rem; font-weight: 700; }
+        .step-list { counter-reset: step; }
+        .step-item { display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border); align-items: start; }
+        .step-item:last-child { border-bottom: none; }
+        .step-number {
+            width: 32px; height: 32px; min-width: 32px; background: var(--gradient-1);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; color: white; font-size: 0.9rem;
+        }
+        .step-content h4 { margin-bottom: 0.3rem; font-size: 1rem; }
+        .step-content p { color: var(--text-muted); font-size: 0.9rem; }
+
+        .alert-box { background: rgba(255,62,62,0.05); border: 1px solid rgba(255,62,62,0.2); border-radius: 12px; padding: 1.5rem; margin: 1rem 0; }
+        .alert-box.info { background: rgba(0,145,234,0.05); border-color: rgba(0,145,234,0.2); }
+        .alert-box.warning { background: rgba(255,111,0,0.05); border-color: rgba(255,111,0,0.2); }
+        .alert-box.success { background: rgba(0,200,83,0.05); border-color: rgba(0,200,83,0.2); }
+        .alert-box h4 { margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        .cert-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; transition: all 0.3s; }
+        .cert-card:hover { border-color: rgba(0,200,83,0.3); transform: translateX(-5px); }
+        .cert-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+        .cert-name { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+        .cert-level { padding: 0.3rem 1rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600; }
+        .level-entry { background: rgba(0,200,83,0.15); color: #69f0ae; }
+        .level-mid { background: rgba(255,214,0,0.15); color: #ffd740; }
+        .level-pro { background: rgba(255,62,62,0.15); color: #ff5252; }
+        .level-expert { background: rgba(124,77,255,0.15); color: #b388ff; }
+
+        footer { text-align: center; padding: 3rem 2rem; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.9rem; }
+
+        @media (max-width: 768px) {
+            .cards-grid { grid-template-columns: 1fr; }
+            .hero-stats { grid-template-columns: repeat(2, 1fr); }
+            .section { padding: 2rem 1rem; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate { animation: fadeInUp 0.6s ease-out forwards; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+<section class="hero">
+    <div class="hero-badge">
+        <span>SHIELD</span>
+        <span>مرجع احترافي لاستجابة الحوادث السيبرانية</span>
+    </div>
+    <h1>دليل الاستجابة للحوادث<br>السيبرانية</h1>
+    <p class="hero-subtitle">
+        دليل شامل وعملي لفرق الاستجابة للحوادث (CSIRT) — يغطي المنهجيات والأدوات وPlaybooks والشهادات من المبتدئ إلى الخبير
+    </p>
+    <div class="hero-stats">
+        <div class="stat-item"><span class="stat-number">6</span><span class="stat-label">مراحل الاستجابة</span></div>
+        <div class="stat-item"><span class="stat-number">50+</span><span class="stat-label">Windows Event ID</span></div>
+        <div class="stat-item"><span class="stat-number">8</span><span class="stat-label">Playbooks جاهزة</span></div>
+        <div class="stat-item"><span class="stat-number">10+</span><span class="stat-label">شهادة احترافية</span></div>
+    </div>
+</section>
+
+<div class="nav-container">
+    <nav class="nav">
+        <a href="#intro" class="active">المقدمة</a>
+        <a href="#frameworks">الإطارات</a>
+        <a href="#phases">المراحل</a>
+        <a href="#events">Windows Events</a>
+        <a href="#siem">SIEM Queries</a>
+        <a href="#playbooks">Playbooks</a>
+        <a href="#forensics">التحليل الجنائي</a>
+        <a href="#reporting">التقارير</a>
+        <a href="#certs">الشهادات</a>
+        <a href="#career">المسار الوظيفي</a>
+    </nav>
+</div>
+
+<section class="section" id="intro">
+    <h2 class="section-title"><span class="icon">SHIELD</span> ما هي الاستجابة للحوادث السيبرانية؟</h2>
+    <p class="section-desc">
+        الاستجابة للحوادث السيبرانية (Incident Response) هي عملية منظمة لرصد التهديدات والتحقيق فيها والاستجابة لها والتعافي منها. الهدف: تقليل الأضرار والوقت والتكلفة.
+    </p>
+
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">TEAM</div>
+                <div class="card-title">CSIRT — فريق الاستجابة</div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">الفريق المختص بالاستجابة للحوادث الأمنية. يعمل على مدار الساعة ويتكون من:</p>
+                <ul>
+                    <li><strong>Incident Commander:</strong> قائد الفريق ومتخذ القرار</li>
+                    <li><strong>Lead Analyst:</strong> المحلل الرئيسي للتحقيق</li>
+                    <li><strong>Forensics Specialist:</strong> أخصائي التحليل الجنائي</li>
+                    <li><strong>Communications Lead:</strong> التواصل مع الإدارة والجهات الخارجية</li>
+                    <li><strong>Legal Counsel:</strong> المستشار القانوني</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(255,62,62,0.1); color: var(--danger);">ALERT</div>
+                <div class="card-title">أنواع الحوادث الشائعة</div>
+            </div>
+            <div class="card-content">
+                <ul>
+                    <li><strong>Malware Infection:</strong> فيروسات، ransomware، trojans</li>
+                    <li><strong>Phishing / BEC:</strong> تصيد وانتحال هوية إلكترونية</li>
+                    <li><strong>Data Breach:</strong> تسريب بيانات حساسة</li>
+                    <li><strong>Insider Threat:</strong> تهديد داخلي من موظفين</li>
+                    <li><strong>DDoS Attack:</strong> هجوم حجب الخدمة</li>
+                    <li><strong>APT / Lateral Movement:</strong> هجوم متقدم ومستمر</li>
+                    <li><strong>Privilege Escalation:</strong> رفع صلاحيات غير مصرح</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(0,145,234,0.1); color: var(--secondary);">CHART</div>
+                <div class="card-title">مؤشرات الأداء الرئيسية (KPIs)</div>
+            </div>
+            <div class="card-content">
+                <ul>
+                    <li><strong>MTTD:</strong> Mean Time to Detect — متوسط وقت الكشف</li>
+                    <li><strong>MTTR:</strong> Mean Time to Respond — متوسط وقت الاستجابة</li>
+                    <li><strong>MTTC:</strong> Mean Time to Contain — متوسط وقت الاحتواء</li>
+                    <li><strong>MTTE:</strong> Mean Time to Eradicate — متوسط وقت الاستئصال</li>
+                    <li><strong>False Positive Rate:</strong> نسبة التنبيهات الخاطئة</li>
+                    <li><strong>Incident Closure Rate:</strong> معدل إغلاق الحوادث</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-box info" style="margin-top: 3rem;">
+        <h4>INFO نصيحة مهمة</h4>
+        <p>الاستجابة السريعة هي المفتاح. كل دقيقة تأخير = تكلفة أكبر. الهدف: MTTD &lt; 15 دقيقة، MTTR &lt; 1 ساعة للحوادث الحرجة.</p>
+    </div>
+</section>
+
+<section class="section" id="frameworks" style="background: rgba(255,255,255,0.01);">
+    <h2 class="section-title"><span class="icon">FRAME</span> إطارات العمل القياسية</h2>
+    <p class="section-desc">
+        اتباع إطار عمل معياري يضمن استجابة منظمة وشاملة. إليك أبرز 3 إطارات مستخدمة عالمياً:
+    </p>
+
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">NIST</div>
+                <div class="card-title">NIST SP 800-61 Rev. 2</div>
+                <div class="card-meta">
+                    <span class="meta-tag">الأكثر شيوعاً</span>
+                    <span class="meta-tag">الولايات المتحدة</span>
+                </div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">دليل المعهد الوطني الأمريكي للمعايير — المعيار الذهبي في الاستجابة للحوادث.</p>
+                <ul>
+                    <li><strong>Preparation:</strong> التحضير والاستعداد</li>
+                    <li><strong>Detection & Analysis:</strong> الكشف والتحليل</li>
+                    <li><strong>Containment:</strong> الاحتواء</li>
+                    <li><strong>Eradication:</strong> الاستئصال</li>
+                    <li><strong>Recovery:</strong> الاسترداد</li>
+                    <li><strong>Post-Incident Activity:</strong> ما بعد الحادث</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(255,111,0,0.1); color: var(--accent);">SANS</div>
+                <div class="card-title">SANS PICERL</div>
+                <div class="card-meta">
+                    <span class="meta-tag">الأكثر عملية</span>
+                    <span class="meta-tag">SANS Institute</span>
+                </div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">إطار SANS العملي — يركز على التفاصيل التقنية والأدوات.</p>
+                <ul>
+                    <li><strong>Preparation:</strong> إعداد الفريق والأدوات</li>
+                    <li><strong>Identification:</strong> التعرف على الحادثة</li>
+                    <li><strong>Containment:</strong> احتواء سريع وطويل المدى</li>
+                    <li><strong>Eradication:</strong> إزالة البرمجيات الضارة</li>
+                    <li><strong>Recovery:</strong> إعادة الأنظمة للإنتاج</li>
+                    <li><strong>Lessons Learned:</strong> الدروس المستفادة</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(0,145,234,0.1); color: var(--secondary);">ISO</div>
+                <div class="card-title">ISO/IEC 27035</div>
+                <div class="card-meta">
+                    <span class="meta-tag">معيار دولي</span>
+                    <span class="meta-tag">ISO</span>
+                </div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">المعيار الدولي لإدارة حوادث أمن المعلومات — يركز على الحوكمة والإدارة.</p>
+                <ul>
+                    <li><strong>Plan and Prepare:</strong> التخطيط والتحضير</li>
+                    <li><strong>Detection and Reporting:</strong> الكشف والإبلاغ</li>
+                    <li><strong>Assessment and Decision:</strong> التقييم واتخاذ القرار</li>
+                    <li><strong>Responses:</strong> الاستجابات</li>
+                    <li><strong>Lessons Learned:</strong> الدروس المستفادة</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="phases">
+    <h2 class="section-title"><span class="icon">BOLT</span> مراحل الاستجابة للحوادث (NIST)</h2>
+    <p class="section-desc">
+        إطار NIST الست مراحل — المعيار الأكثر استخداماً في الصناعة.
+    </p>
+
+    <div class="timeline">
+        <div class="timeline-item">
+            <div class="timeline-number">1</div>
+            <div class="timeline-title">Preparation — التحضير والاستعداد</div>
+            <div class="timeline-content">
+                <p>مرحلة مستمرة تسبق الحوادث. الهدف: تقليل احتمالية الحدوث والتأثير.</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>IRP & Policies</h5>
+                        <p>كتابة خطة الاستجابة للحوادث، تعريف الأدوار، مصفوفة التصعيد</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Tools & Infrastructure</h5>
+                        <p>SIEM, EDR, NDR, SOAR, Forensic Workstation, Jump Bags</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Playbooks & Runbooks</h5>
+                        <p>إجراءات جاهزة لأنواع الحوادث الشائعة (Ransomware, Phishing, DDoS)</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Training & Drills</h5>
+                        <p>Tabletop Exercises, Red Team/Blue Team Drills, Incident Simulations</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number">2</div>
+            <div class="timeline-title">Detection & Analysis — الكشف والتحليل</div>
+            <div class="timeline-content">
+                <p>الهدف: تحديد هل يوجد حادثة فعلية؟ وما نوعها وخطورتها؟</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>Alert Triage</h5>
+                        <p>تقييم التنبيهات: True Positive vs False Positive</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Log Analysis</h5>
+                        <p>تحليل سجلات Windows, Firewall, Proxy, DNS, Email</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>IOC Enrichment</h5>
+                        <p>التحقق من IPs, Hashes, Domains في VirusTotal, MISP, Threat Intel</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Initial Scoping</h5>
+                        <p>تحديد الأصول المتأثرة، نوع الحادثة، مستوى الخطورة (P1-P4)</p>
+                    </div>
+                </div>
+                <div class="alert-box warning" style="margin-top: 1.5rem;">
+                    <h4>WARNING نصيحة مهمة</h4>
+                    <p>لا تبدأ الاستجابة قبل التأكد من وجود حادثة حقيقية. كثير من التنبيهات False Positive. استخدم 5 Ws: Who, What, When, Where, Why</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number">3</div>
+            <div class="timeline-title">Containment — الاحتواء</div>
+            <div class="timeline-content">
+                <p>وقف انتشار الحادثة دون تدمير الأدلة. نوعان: قصير المدى وطويل المدى.</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>Short-term Containment</h5>
+                        <p>عزل الأجهزة المصابة، حظر IPs، تعطيل الحسابات المخترقة</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Long-term Containment</h5>
+                        <p>تطبيق ACLs مؤقتة، DNS Sinkholes، Email Gateway Blocks</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Evidence Preservation</h5>
+                        <p>Chain of Custody، Memory Dump قبل أي تغيير</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Communication</h5>
+                        <p>إشعار الأطراف المعنية وفق مصفوفة التصعيد</p>
+                    </div>
+                </div>
+                <div class="code-block" style="margin-top: 1.5rem;">
+                    <span class="lang-label">PowerShell — Containment Commands</span>
+                    <code><span class="code-comment"># Isolate compromised host via EDR</span>
+<span class="code-comment"># CrowdStrike</span>
+contain-host -DeviceId &lt;ID&gt;
+
+<span class="code-comment"># Disable compromised AD account</span>
+Disable-ADAccount -Identity "compromised.user"
+Revoke-AzureADUserAllRefreshToken -ObjectId &lt;UserID&gt;
+
+<span class="code-comment"># Block IP at firewall</span>
+New-NetFirewallRule -DisplayName "Block-Malicious-IP" `
+    -Direction Inbound -RemoteAddress "185.220.101.47" `
+    -Action Block
+
+<span class="code-comment"># DNS Sinkhole</span>
+Add-DnsServerResourceRecord -ZoneName "target.com" `
+    -Name "malware-c2" -RecordData "127.0.0.1" -Type A</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number">4</div>
+            <div class="timeline-title">Eradication — الاستئصال</div>
+            <div class="timeline-content">
+                <p>إزالة البرمجيات الضارة وآليات الثبات. لا تبدأ قبل فهم نطاق الاختراق بالكامل.</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>Malware Removal</h5>
+                        <p>إزالة الفيروسات، Backdoors، Rootkits من جميع الأنظمة</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Credential Reset</h5>
+                        <p>تغيير كلمات المرور، إلغاء Sessions، إزالة SSH Keys</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Persistence Removal</h5>
+                        <p>Scheduled Tasks, Registry Run Keys, Services, WMI Events</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Patch & Fix</h5>
+                        <p>تطبيق Patches، إصلاح الثغرة المستغلة في نقطة الدخول</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number">5</div>
+            <div class="timeline-title">Recovery — الاسترداد</div>
+            <div class="timeline-content">
+                <p>إعادة الأنظمة للإنتاج تدريجياً مع مراقبة مكثفة.</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>Restore from Backup</h5>
+                        <p>استعادة من نسخ احتياطية نظيفة وموثقة (Verified Backups)</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Validation</h5>
+                        <p>التحقق من سلامة البيانات (Hash Verification)، فحص كامل</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Enhanced Monitoring</h5>
+                        <p>مراقبة مكثفة لا تقل عن 72 ساعة بعد الاسترداد</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Stakeholder Notification</h5>
+                        <p>إشعار أصحاب المصلحة والجهات التنظيمية (NCA, PDPL)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number">6</div>
+            <div class="timeline-title">Post-Incident Activity — ما بعد الحادث</div>
+            <div class="timeline-content">
+                <p>يجب إجراؤها خلال أسبوعين — أهم مرحلة لتطوير قدرات الفريق.</p>
+                <div class="techniques-list">
+                    <div class="technique-item">
+                        <h5>Post-Incident Review</h5>
+                        <p>جلسة مراجعة مع جميع الأطراف — لا blame، focus on improvement</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Metrics Analysis</h5>
+                        <p>MTTD, MTTR, MTTC — قياس الأداء وتحديد الفجوات</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>Update Playbooks</h5>
+                        <p>تحديث الإجراءات بناءً على الدروس المستفادة</p>
+                    </div>
+                    <div class="technique-item">
+                        <h5>IOC Sharing</h5>
+                        <p>مشاركة IOCs مع MISP, ISACs, Threat Intel platforms</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="events" style="background: rgba(255,255,255,0.01);">
+    <h2 class="section-title"><span class="icon">WINDOWS</span> Windows Security Events — الأحداث الأساسية</h2>
+    <p class="section-desc">
+        أهم أحداث Windows Security Logs يلي كل محلل استجابة لازم يعرفها بالتفصيل.
+    </p>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Event ID</th>
+                    <th>التصنيف</th>
+                    <th>الوصف</th>
+                    <th>الخطورة</th>
+                    <th>ملاحظات التحليل</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>4624</strong></td>
+                    <td>المصادقة</td>
+                    <td>تسجيل دخول ناجح</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>راقب نوع الدخول: Type 3 (شبكة), Type 10 (RDP), Type 2 (تفاعلي). دخول شبكي غير متوقع يستحق التحقيق</td>
+                </tr>
+                <tr>
+                    <td><strong>4625</strong></td>
+                    <td>المصادقة</td>
+                    <td>فشل تسجيل الدخول</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>عدة محاولات فاشلة = Brute Force. راقب Sub Status: 0xC000006A (كلمة مرور خاطئة), 0xC0000064 (اسم مستخدم غير موجود)</td>
+                </tr>
+                <tr>
+                    <td><strong>4648</strong></td>
+                    <td>المصادقة</td>
+                    <td>تسجيل دخول ببيانات اعتماد صريحة</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>يحدث في Pass-the-Hash وRunAs. مؤشر خطير عند حدوثه من حساب غير إداري</td>
+                </tr>
+                <tr>
+                    <td><strong>4672</strong></td>
+                    <td>المصادقة</td>
+                    <td>تعيين امتيازات خاصة</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>يظهر مع كل تسجيل دخول إداري. راقبه مقترناً بـ 4624 من حساب غير إداري</td>
+                </tr>
+                <tr>
+                    <td><strong>4768</strong></td>
+                    <td>المصادقة</td>
+                    <td>طلب تذكرة Kerberos (AS-REQ)</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>AS-REP Roasting: طلبات تذاكر لحسابات بدون Pre-Auth. راقب الطلبات الكثيرة</td>
+                </tr>
+                <tr>
+                    <td><strong>4769</strong></td>
+                    <td>المصادقة</td>
+                    <td>طلب تذكرة خدمة Kerberos (TGS-REQ)</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>Kerberoasting: طلبات TGS لحسابات الخدمة بتشفير RC4 (0x17) = مشبوه جداً</td>
+                </tr>
+                <tr>
+                    <td><strong>4771</strong></td>
+                    <td>المصادقة</td>
+                    <td>فشل مصادقة Kerberos</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>فشل متكرر لنفس الحساب = محاولة تخمين كلمة المرور أو Password Spray</td>
+                </tr>
+                <tr>
+                    <td><strong>4776</strong></td>
+                    <td>المصادقة</td>
+                    <td>محاولة التحقق من بيانات الاعتماد (NTLM)</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>NTLM Authentication — راقب Pass-the-Hash: أصل المصادقة من IP غير الجهاز الأصلي</td>
+                </tr>
+                <tr>
+                    <td><strong>4688</strong></td>
+                    <td>العمليات</td>
+                    <td>إنشاء عملية جديدة</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>العمود الأساسي لكشف البرامج الضارة. راقب العمليات الأصل-الابن المشبوهة: cmd.exe من Word, powershell.exe من IIS</td>
+                </tr>
+                <tr>
+                    <td><strong>4698</strong></td>
+                    <td>العمليات</td>
+                    <td>إنشاء مهمة مجدولة</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>آلية Persistence شائعة — راقب المهام الجديدة من مسارات غير معتادة (Temp, AppData)</td>
+                </tr>
+                <tr>
+                    <td><strong>7045</strong></td>
+                    <td>العمليات</td>
+                    <td>تثبيت خدمة جديدة</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>مؤشر Persistence أو Privilege Escalation. راقب خدمات من مسارات مؤقتة أو بأسماء عشوائية</td>
+                </tr>
+                <tr>
+                    <td><strong>4657</strong></td>
+                    <td>العمليات</td>
+                    <td>تغيير قيمة في Registry</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>Registry Run Keys: HKCU\Software\Microsoft\Windows\CurrentVersion\Run مفتاح Persistence الشائع</td>
+                </tr>
+                <tr>
+                    <td><strong>5156</strong></td>
+                    <td>الشبكة</td>
+                    <td>سماح Windows Firewall باتصال</td>
+                    <td><span class="badge badge-low">Low</span></td>
+                    <td>يُستخدم لبناء خريطة الاتصالات. راقب الاتصالات على منافذ غير معتادة من عمليات النظام</td>
+                </tr>
+                <tr>
+                    <td><strong>5157</strong></td>
+                    <td>الشبكة</td>
+                    <td>حجب Windows Firewall لاتصال</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>كميات كبيرة من الحجب لنفس المصدر = Port Scanning أو محاولة اختراق</td>
+                </tr>
+                <tr>
+                    <td><strong>4663</strong></td>
+                    <td>الملفات</td>
+                    <td>محاولة الوصول لكائن</td>
+                    <td><span class="badge badge-medium">Medium</span></td>
+                    <td>راقب الوصول الكثيف لملفات حساسة. مؤشر Ransomware: وصول لآلاف الملفات في دقائق</td>
+                </tr>
+                <tr>
+                    <td><strong>4660</strong></td>
+                    <td>الملفات</td>
+                    <td>حذف كائن</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>حذف كميات كبيرة من الملفات = Ransomware أو تخريب. راقب مع 4663</td>
+                </tr>
+                <tr>
+                    <td><strong>1102</strong></td>
+                    <td>النظام</td>
+                    <td>مسح سجل Security Events</td>
+                    <td><span class="badge badge-critical">Critical</span></td>
+                    <td>⚠️ مؤشر اختراق قوي — المهاجمون يمسحون السجلات لإخفاء آثارهم. يستوجب تحقيقاً فورياً</td>
+                </tr>
+                <tr>
+                    <td><strong>4719</strong></td>
+                    <td>النظام</td>
+                    <td>تغيير سياسة التدقيق</td>
+                    <td><span class="badge badge-critical">Critical</span></td>
+                    <td>تعطيل التدقيق = محاولة التخفي. راقب أي تغيير على Audit Policy خاصة التعطيل</td>
+                </tr>
+                <tr>
+                    <td><strong>4720</strong></td>
+                    <td>السياسات</td>
+                    <td>إنشاء حساب مستخدم جديد</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>إنشاء حسابات خارج عملية HR الرسمية = Backdoor. راقب إنشاء حسابات في أوقات غير الدوام</td>
+                </tr>
+                <tr>
+                    <td><strong>4728</strong></td>
+                    <td>السياسات</td>
+                    <td>إضافة عضو لمجموعة أمنية محلية</td>
+                    <td><span class="badge badge-high">High</span></td>
+                    <td>إضافة لمجموعة Domain Admins أو Administrators = Privilege Escalation فوري</td>
+                </tr>
+                <tr>
+                    <td><strong>4765</strong></td>
+                    <td>السياسات</td>
+                    <td>إضافة SID History لحساب</td>
+                    <td><span class="badge badge-critical">Critical</span></td>
+                    <td>SID History Injection: يُستخدم لرفع الصلاحيات خفية — مؤشر اختراق متقدم جداً</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section" id="siem">
+    <h2 class="section-title"><span class="icon">SEARCH</span> استعلامات SIEM للكشف والتحقيق</h2>
+    <p class="section-desc">
+        استعلامات KQL (Microsoft Sentinel) وSPL (Splunk) جاهزة لأشهر سيناريوهات الهجوم.
+    </p>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-2);">HAMMER</div>
+            <div>
+                <div class="method-title">Brute Force Detection — كشف تخمين كلمات المرور</div>
+            </div>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">KQL — Microsoft Sentinel</span>
+            <code><span class="code-comment"># RDP Brute Force — محاولات فاشلة متعددة</span>
+SecurityEvent
+| where EventID == 4625
+| where LogonType == 10
+| summarize FailCount = count() by IpAddress, Account, bin(TimeGenerated, 10m)
+| where FailCount >= 10
+| sort by FailCount desc
+
+<span class="code-comment"># Password Spray — محاولات على حسابات متعددة من IP واحد</span>
+SecurityEvent
+| where EventID == 4625
+| summarize Failures = count(), UniqueAccounts = dcount(Account)
+    by SourceIP = IpAddress, bin(TimeGenerated, 10m)
+| where UniqueAccounts > 5 and Failures > 20
+| sort by Failures desc</code>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">SPL — Splunk</span>
+            <code><span class="code-comment"># RDP Brute Force</span>
+index=windows EventCode=4625 LogonType=10
+| stats count as failures by src_ip, Account_Name
+| where failures >= 10
+| sort - failures
+
+<span class="code-comment"># Password Spray</span>
+index=windows EventCode=4625
+| stats count as failures, dc(Account_Name) as unique_accounts
+    by Source_Network_Address
+| where unique_accounts > 10 AND failures > 20
+| sort - failures</code>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-2);">TICKET</div>
+            <div>
+                <div class="method-title">Kerberoasting & Pass-the-Hash — هجمات Active Directory</div>
+            </div>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">KQL</span>
+            <code><span class="code-comment"># Kerberoasting — TGS requests with RC4 encryption</span>
+SecurityEvent
+| where EventID == 4769
+| where TicketEncryptionType == "0x17"
+| where ServiceName !endswith "$"
+| where ServiceName != "krbtgt"
+| summarize count() by Account, ServiceName, IpAddress, bin(TimeGenerated, 1h)
+| sort by count_ desc
+
+<span class="code-comment"># Pass-the-Hash — NTLMv1 from different workstation</span>
+SecurityEvent
+| where EventID == 4624
+| where LogonType == 3
+| where AuthenticationPackageName == "NTLM"
+| where LmPackageName == "NTLM V1"
+| where WorkstationName != Computer
+| project TimeGenerated, Account, IpAddress, WorkstationName, Computer</code>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-3);">ARROWS</div>
+            <div>
+                <div class="method-title">Lateral Movement & Persistence — التحرك الجانبي والثبات</div>
+            </div>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">KQL</span>
+            <code><span class="code-comment"># SMB Admin$ access from non-admin devices</span>
+SecurityEvent
+| where EventID == 5140
+| where ShareName has_any ("ADMIN$", "C$", "IPC$")
+| where SubjectUserName !endswith "$"
+| project TimeGenerated, SubjectUserName, IpAddress, ShareName, Computer
+
+<span class="code-comment"># WMI Remote Execution</span>
+SecurityEvent
+| where EventID == 4688
+| where NewProcessName endswith "wmic.exe"
+    or CommandLine has "Win32_Process"
+| where ParentProcessName != "explorer.exe"
+| project TimeGenerated, Account, Computer, CommandLine, ParentProcessName
+
+<span class="code-comment"># Scheduled Task from suspicious paths</span>
+SecurityEvent
+| where EventID == 4698
+| where TaskContent has_any ("AppData", "Temp", "Users\Public")
+    or TaskContent has_any ("powershell", "cmd /c", "wscript", "mshta")
+| project TimeGenerated, Account, Computer, TaskName
+
+<span class="code-comment"># Registry Run Keys modification</span>
+SecurityEvent
+| where EventID == 4657
+| where ObjectName has_any (
+    "CurrentVersion\Run",
+    "CurrentVersion\RunOnce",
+    "Winlogon")
+| where SubjectUserName !endswith "$"
+| project TimeGenerated, SubjectUserName, Computer, ObjectName, NewValue</code>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: linear-gradient(135deg, #ff3e3e 0%, #7c4dff 100%);">LOCK</div>
+            <div>
+                <div class="method-title">Ransomware Detection — كشف البرمجيات الخبيثة المشفرة</div>
+            </div>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">KQL</span>
+            <code><span class="code-comment"># Shadow Copy Deletion — أولى خطوات Ransomware</span>
+SecurityEvent
+| where EventID == 4688
+| where CommandLine has_any (
+    "vssadmin delete shadows",
+    "wmic shadowcopy delete",
+    "bcdedit /set recoveryenabled no")
+| project TimeGenerated, Account, Computer, CommandLine
+
+<span class="code-comment"># Mass file deletion / modification</span>
+SecurityEvent
+| where EventID == 4660 or EventID == 4663
+| summarize DeletedFiles = count() by Computer, Account, bin(TimeGenerated, 5m)
+| where DeletedFiles > 100
+| sort by DeletedFiles desc
+
+<span class="code-comment"># Encoded PowerShell execution</span>
+SecurityEvent
+| where EventID == 4688
+| where NewProcessName endswith "powershell.exe"
+| where CommandLine has_any ("-enc", "-encodedcommand", "-e ")
+| project TimeGenerated, Account, Computer, CommandLine, ParentProcessName
+
+<span class="code-comment"># LOLBins (Living off the Land)</span>
+SecurityEvent
+| where EventID == 4688
+| where NewProcessName has_any (
+    "certutil.exe", "mshta.exe", "regsvr32.exe",
+    "rundll32.exe", "wscript.exe", "bitsadmin.exe")
+| where CommandLine has_any ("http", "download", "invoke", "bypass")
+| project TimeGenerated, Account, Computer, NewProcessName, CommandLine</code>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: linear-gradient(135deg, #0091ea 0%, #00c853 100%);">GLOBE</div>
+            <div>
+                <div class="method-title">Network Anomalies — الشبكة</div>
+            </div>
+        </div>
+        <div class="code-block">
+            <span class="lang-label">KQL</span>
+            <code><span class="code-comment"># DNS Tunneling — Subdomains طويلة</span>
+DnsEvents
+| where strlen(Name) > 60
+| where Name !endswith ".microsoft.com"
+| summarize QueryCount = count() by Name, bin(TimeGenerated, 1h)
+| where QueryCount > 5
+| sort by strlen(Name) desc
+
+<span class="code-comment"># Data Exfiltration — حجم كبير للخارج</span>
+CommonSecurityLog
+| where DeviceAction == "Allow"
+| where DestinationIP !startswith "10."
+| summarize TotalBytes = sum(SentBytes) by SourceIP, DestinationIP
+| where TotalBytes > 104857600
+| extend TotalMB = round(TotalBytes / 1048576, 2)
+| sort by TotalMB desc
+
+<span class="code-comment"># C2 Beaconing — اتصالات منتظمة</span>
+CommonSecurityLog
+| where DeviceAction == "Allow"
+| where DestinationIP !startswith "10."
+| summarize Count = count(), 
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by SourceIP, DestinationIP, DestinationPort
+| where Count > 30
+| extend Interval = datetime_diff('minute', LastSeen, FirstSeen) / Count
+| where Interval between (5 .. 65)
+| sort by Count desc
+
+<span class="code-comment"># Internal Port Scanning</span>
+CommonSecurityLog
+| where DeviceAction == "Deny"
+| where DestinationIP startswith "10."
+| summarize DistinctPorts = dcount(DestinationPort),
+    DistinctHosts = dcount(DestinationIP)
+    by SourceIP, bin(TimeGenerated, 5m)
+| where DistinctPorts > 20 or DistinctHosts > 30</code>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="playbooks" style="background: rgba(255,255,255,0.01);">
+    <h2 class="section-title"><span class="icon">BOOK</span> Playbooks الاستجابة الجاهزة</h2>
+    <p class="section-desc">
+        إجراءات خطوة بخطوة لأشهر أنواع الحوادث. كل Playbook يتبع إطار NIST/SANS.
+    </p>
+
+    <div class="playbook-card">
+        <div class="playbook-header">
+            <div class="playbook-icon" style="background: rgba(255,62,62,0.1);">LOCK</div>
+            <div class="playbook-title">Ransomware Response Playbook</div>
+        </div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>عزل فوري</h4>
+                    <p>افصل الجهاز من الشبكة فوراً — لا تغلقه بل افصل كابل الشبكة وعطل الـ Wi-Fi. استخدم EDR Network Isolation.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>تحديد النطاق</h4>
+                    <p>ابحث عن ملفات بامتداد مشفر على مشاركات الشبكة. حدد Patient Zero (أول جهاز مصاب).</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>منع الانتشار</h4>
+                    <p>أوقف SMB بين Subnets مؤقتاً. عزل أي جهاز آخر يظهر نشاطاً مماثلاً.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>الحفاظ على الأدلة</h4>
+                    <p>التقط Memory Dump للجهاز قبل أي تغيير. احتفظ بنسخة من الملف المشفر للتحليل.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>تحديد نوع Ransomware</h4>
+                    <p>استخدم ID Ransomware (id-ransomware.malwarehunterteam.com) لمعرفة نوع البرمجية وهل هناك decryptor متاح.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>استرداد البيانات</h4>
+                    <p>استعد من Backup نظيف. لا تدفع الفدية — لا يوجد ضمان لاستعادة البيانات.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h4>إزالة البرمجية</h4>
+                    <p>استخدم EDR أو أدوات مثل Kaspersky Rescue Disk. تأكد من إزالة آليات الثبات (Scheduled Tasks, Registry).</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">8</div>
+                <div class="step-content">
+                    <h4>إعادة البناء</h4>
+                    <p>أعد بناء الأنظمة من الصفر أو استعد من Backup موثق. فحص كامل قبل إعادة للإنتاج.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="playbook-card" style="border-right-color: var(--secondary);">
+        <div class="playbook-header">
+            <div class="playbook-icon" style="background: rgba(0,145,234,0.1); color: var(--secondary);">ENVELOPE</div>
+            <div class="playbook-title">Phishing / BEC Response Playbook</div>
+        </div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>تقييم الخطورة</h4>
+                    <p>هل فتح المستخدم المرفق؟ هل أدخل بيانات؟ هل حدث تفاعل مع C2؟ حدد مستوى الحادثة (P1-P4).</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>عزل الجهاز</h4>
+                    <p>عزل الجهاز من الشبكة. التقط Memory Dump إذا كان هناك تفاعل مع المرفق.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>تحليل المرفق/الرابط</h4>
+                    <p>افتح في Sandbox (Any.Run, Joe Sandbox). احلل الـ IOCs: IPs, Domains, Hashes.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>حظر IOCs</h4>
+                    <p>أضف IOCs إلى Firewall, Email Gateway, DNS Sinkhole, EDR Blocklist.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>مسح البريد</h4>
+                    <p>استخدم eDiscovery أو PowerShell لمسح الرسائل المماثلة من جميع صناديق البريد.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>إعادة تعيين بيانات الاعتماد</h4>
+                    <p>إذا أدخل المستخدم بيانات — أعد تعيين كلمة المرور فوراً. أنهِ جميع Sessions النشطة.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h4>تدريب المستخدمين</h4>
+                    <p>أرسل تنبيهاً للمستخدمين بنوع الهجوم. قدم تدريباً إضافياً للمستخدم المتأثر.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="playbook-card" style="border-right-color: var(--accent);">
+        <div class="playbook-header">
+            <div class="playbook-icon" style="background: rgba(255,111,0,0.1); color: var(--accent);">BUG</div>
+            <div class="playbook-title">Malware Infection Response Playbook</div>
+        </div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>الكشف والتأكيد</h4>
+                    <p>تأكد من وجود Malware حقيقي — ليس False Positive. استخدم VirusTotal, Sandbox Analysis.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>عزل الجهاز</h4>
+                    <p>عزل الجهاز من الشبكة. لا تغلقه — احتفظ بالذاكرة الحية للتحليل.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>جمع الأدلة</h4>
+                    <p>التقط: Memory Dump, Disk Image, Network Traffic (PCAP), Process List, Autoruns.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>تحديد نوع البرمجية</h4>
+                    <p>استخدم YARA rules, Strings analysis, Behavior analysis. حدد العائلة (Family) والقدرات.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>تحديد نقطة الدخول</h4>
+                    <p>كيف دخلت البرمجية؟ Phishing, USB, Exploit, Drive-by Download, Supply Chain؟</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>إزالة واسترداد</h4>
+                    <p>أعد بناء الجهاز أو استخدم EDR للإزالة. تأكد من إزالة آليات الثبات.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h4>تعزيز الدفاعات</h4>
+                    <p>أضف IOCs إلى Threat Intel. حدث Signatures. راجع Controls في نقطة الدخول.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="playbook-card" style="border-right-color: #7c4dff;">
+        <div class="playbook-header">
+            <div class="playbook-icon" style="background: rgba(124,77,255,0.1); color: #7c4dff;">USER</div>
+            <div class="playbook-title">Compromised Account Response Playbook</div>
+        </div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>تأكيد الاختراق</h4>
+                    <p>تحقق من التنبيه: هل هي True Positive؟ راجع سجلات الدخول، الأنشطة، والـ IOCs.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>تعطيل الحساب</h4>
+                    <p>عطل الحساب فوراً. أنهِ جميع Sessions النشطة. ألغِ Tokens وAPI Keys.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>تحليل الأنشطة</h4>
+                    <p>راجع سجلات الدخول: من أين؟ متى؟ ماذا تم الوصول إليه؟ هل تم إرسال بريد؟</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>تحديد نقطة الاختراق</h4>
+                    <p>كيف تم اختراق الحساب؟ Phishing, Credential Stuffing, Brute Force, Insider؟</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>إعادة تعيين وتحصين</h4>
+                    <p>أعد تعيين كلمة المرور. فعّل MFA. راجع صلاحيات الحساب. أضف Monitoring إضافي.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>إشعار الأطراف</h4>
+                    <p>أشعر المستخدم، الإدارة، والجهات التنظيمية إذا لزم الأمر.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="playbook-card" style="border-right-color: #ff3e3e;">
+        <div class="playbook-header">
+            <div class="playbook-icon" style="background: rgba(255,62,62,0.1); color: #ff3e3e;">WAVE</div>
+            <div class="playbook-title">DDoS Attack Response Playbook</div>
+        </div>
+        <div class="step-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>التعرف والتصنيف</h4>
+                    <p>حدد نوع DDoS: Volumetric (UDP Flood), Protocol (SYN Flood), Application (HTTP Flood).</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>تفعيل Mitigation</h4>
+                    <p>فعل DDoS Protection (Cloudflare, AWS Shield, Akamai). أعد توجيه Traffic عبر Scrubbing Center.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>Rate Limiting</h4>
+                    <p>طبق Rate Limiting على Firewall/WAF. حظر IPs المصدر إذا أمكن تحديدها.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>التواصل مع ISP</h4>
+                    <p>اتصل بمزود الخدمة لحظر Traffic على مستوى الشبكة. اطلب BGP Blackholing إذا لزم.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>مراقبة وتقييم</h4>
+                    <p>راقب Bandwidth, Connection Count, Latency. قيّم فعالية الإجراءات.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>ما بعد الهجوم</h4>
+                    <p>حلل Traffic Logs. أضف Signatures. راجع قدرة Infrastructure. حدّث DDoS Response Plan.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="forensics">
+    <h2 class="section-title"><span class="icon">MAGNIFY</span> التحليل الجنائي الرقمي (Digital Forensics)</h2>
+    <p class="section-desc">
+        جمع الأدلة الرقمية وتحليلها بطريقة قانونية وموثقة. يتبع مبدأ Chain of Custody.
+    </p>
+
+    <div class="cards-grid">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">MEMORY</div>
+                <div class="card-title">Memory Forensics — تحليل الذاكرة</div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">الذاكرة الحية (RAM) تحتوي على أهم الأدلة: Process lists, Network connections, Encryption keys, Malware in memory.</p>
+                <ul>
+                    <li><strong>Volatility3:</strong> إطار تحليل الذاكرة الأشهر — يدعم Windows, Linux, macOS</li>
+                    <li><strong>Rekall:</strong> بديل لـ Volatility مع واجهة أحدث</li>
+                    <li><strong>WinDbg:</strong> أداة Microsoft لتحليل Kernel Dumps</li>
+                    <li><strong>Redline:</strong> أداة Mandiant لتحليل Memory وRegistry</li>
+                </ul>
+                <div class="code-block" style="margin-top: 1rem;">
+                    <span class="lang-label">Volatility3 Commands</span>
+                    <code><span class="code-comment"># List processes</span>
+python3 vol.py -f memory.dmp windows.pslist.PsList
+
+<span class="code-comment"># List network connections</span>
+python3 vol.py -f memory.dmp windows.netscan.NetScan
+
+<span class="code-comment"># List loaded DLLs per process</span>
+python3 vol.py -f memory.dmp windows.dlllist.DllList
+
+<span class="code-comment"># Find injected code</span>
+python3 vol.py -f memory.dmp windows.malfind.Malfind
+
+<span class="code-comment"># Extract process executable</span>
+python3 vol.py -f memory.dmp windows.dumpfiles.DumpFiles --pid 1234</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(0,145,234,0.1); color: var(--secondary);">DISK</div>
+                <div class="card-title">Disk Forensics — تحليل القرص</div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">تحليل صور القرص الصلب (Disk Images) لاستعادة الملفات المحذوفة والأدلة المخفية.</p>
+                <ul>
+                    <li><strong>Autopsy / Sleuth Kit:</strong> منصة تحليل القرص مفتوحة المصدر</li>
+                    <li><strong>FTK Imager:</strong> أداة AccessData لإنشاء صور القرص</li>
+                    <li><strong>EnCase:</strong> منصة التحليل الجنائي التجارية الأشهر</li>
+                    <li><strong>X-Ways Forensics:</strong> أداة سريعة وخفيفة للتحليل</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: rgba(255,111,0,0.1); color: var(--accent);">NETWORK</div>
+                <div class="card-title">Network Forensics — تحليل الشبكة</div>
+            </div>
+            <div class="card-content">
+                <p style="margin-bottom: 1rem;">تحليل حركة الشبكة (PCAP files) لاكتشاف C2 communication, data exfiltration, lateral movement.</p>
+                <ul>
+                    <li><strong>Wireshark:</strong> محلل الحزم الأشهر — تصفية، إحصائيات، متابعة TCP streams</li>
+                    <li><strong>NetworkMiner:</strong> استخراج الملفات والبيانات من PCAP</li>
+                    <li><strong>Zeek (Bro):</strong> تحليل Network Traffic على مستوى Protocol</li>
+                    <li><strong>Suricata:</strong> IDS/IPS مع قدرات Network Analysis</li>
+                </ul>
+                <div class="code-block" style="margin-top: 1rem;">
+                    <span class="lang-label">Wireshark Filters</span>
+                    <code><span class="code-comment"># Find C2 beaconing (regular intervals)</span>
+tcp.analysis.retransmission
+
+<span class="code-comment"># Extract files from HTTP</span>
+http.request.method == "GET"
+
+<span class="code-comment"># Find DNS tunneling</span>
+dns.qry.name.len > 50
+
+<span class="code-comment"># Find large data transfers</span>
+tcp.len > 1000000
+
+<span class="code-comment"># Follow TCP stream</span>
+<span class="code-comment"># Right-click packet → Follow → TCP Stream</span></code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-box info" style="margin-top: 2rem;">
+        <h4>INFO Chain of Custody</h4>
+        <p>سجل كل خطوة: من جمع الأدلة، متى، أين، كيف، ومن كان مسؤولاً. أي انقطاع في السلسلة يبطل الأدلة قانونياً. استخدم Hashes (MD5, SHA-256) للتحقق من سلامة الأدلة.</p>
+    </div>
+</section>
+
+<section class="section" id="reporting" style="background: rgba(255,255,255,0.01);">
+    <h2 class="section-title"><span class="icon">DOCUMENT</span> نماذج تقارير الاستجابة للحوادث</h2>
+    <p class="section-desc">
+        التقرير هو أهم مخرجات الاستجابة للحوادث. يجب أن يكون واضحاً، دقيقاً، وقابلاً للتنفيذ.
+    </p>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-1);">1</div>
+            <div>
+                <div class="method-title">Executive Summary — الملخص التنفيذي</div>
+            </div>
+        </div>
+        <div class="alert-box success">
+            <p style="font-size: 0.95rem; color: var(--text);">"تم اكتشاف حادثة Ransomware في تاريخ 2025-05-15 الساعة 02:30. تم احتواء الحادثة خلال 4 ساعات. تأثرت 12 جهاز. لم يتم تسريب بيانات خارجياً. الحالة الحالية: <strong style="color: var(--primary);">RESOLVED</strong>. التكلفة التقديرية: $50,000."</p>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-1);">2</div>
+            <div>
+                <div class="method-title">Incident Timeline — الخط الزمني</div>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الوقت (UTC)</th>
+                        <th>الحدث</th>
+                        <th>المصدر</th>
+                        <th>الملاحظات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>2025-05-15 02:30</td>
+                        <td>أول تنبيه: Ransomware Detection</td>
+                        <td>EDR (CrowdStrike)</td>
+                        <td>Detection: Encryption activity on File Server</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 02:35</td>
+                        <td>عزل الجهاز المصدر</td>
+                        <td>SOC Analyst</td>
+                        <td>Network Isolation applied via EDR</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 02:45</td>
+                        <td>تفعيل IR Team</td>
+                        <td>Incident Commander</td>
+                        <td>P1 Incident declared. War room activated.</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 03:00</td>
+                        <td>تحديد Patient Zero</td>
+                        <td>Lead Analyst</td>
+                        <td>Workstation WS-IT-042 via Phishing email</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 04:00</td>
+                        <td>عزل جميع الأجهزة المتأثرة</td>
+                        <td>IR Team</td>
+                        <td>12 devices isolated. SMB blocked between subnets.</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 06:30</td>
+                        <td>احتواء كامل</td>
+                        <td>Incident Commander</td>
+                        <td>No new encryption activity detected.</td>
+                    </tr>
+                    <tr>
+                        <td>2025-05-15 08:00</td>
+                        <td>بدء الاسترداد</td>
+                        <td>IT Team</td>
+                        <td>Restoring from verified backups.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-1);">3</div>
+            <div>
+                <div class="method-title">Technical Findings — النتائج التقنية</div>
+            </div>
+        </div>
+        <div style="display: grid; gap: 1rem;">
+            <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h4 style="color: var(--primary);">Patient Zero</h4>
+                    <span class="badge badge-critical">Critical</span>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Hostname:</strong> WS-IT-042</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>User:</strong> john.doe@company.com</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Initial Access:</strong> Phishing email with malicious ZIP attachment</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Malware Family:</strong> LockBit 3.0</p>
+                <p style="color: var(--text-muted);"><strong>MITRE ATT&CK:</strong> T1566.001 (Spearphishing Attachment), T1486 (Data Encrypted for Impact)</p>
+            </div>
+
+            <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h4 style="color: var(--primary);">Lateral Movement</h4>
+                    <span class="badge badge-high">High</span>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Method:</strong> SMB + PsExec</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Affected Systems:</strong> 12 workstations, 2 file servers</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Duration:</strong> 2 hours (02:30 - 04:30)</p>
+                <p style="color: var(--text-muted);"><strong>MITRE ATT&CK:</strong> T1021.002 (SMB/Windows Admin Shares), T1570 (Lateral Tool Transfer)</p>
+            </div>
+
+            <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h4 style="color: var(--primary);">Data Impact</h4>
+                    <span class="badge badge-medium">Medium</span>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Encrypted Files:</strong> ~50,000 files</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Data Exfiltrated:</strong> No evidence of exfiltration</p>
+                <p style="color: var(--text-muted); margin-bottom: 0.5rem;"><strong>Backup Status:</strong> Restored from backup (last backup: 2025-05-14 23:00)</p>
+                <p style="color: var(--text-muted);"><strong>Data Loss:</strong> ~1 hour of work (between last backup and incident)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="method-card">
+        <div class="method-header">
+            <div class="method-number" style="background: var(--gradient-1);">4</div>
+            <div>
+                <div class="method-title">Recommendations — التوصيات</div>
+            </div>
+        </div>
+        <div style="display: grid; gap: 1rem;">
+            <div class="step-item" style="border-bottom: 1px solid var(--border); padding: 1rem 0;">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>تعزيز Email Security</h4>
+                    <p>نشر Advanced Email Gateway مع Sandbox Analysis. تفعيل Attachment Sandboxing لجميع المرفقات.</p>
+                </div>
+            </div>
+            <div class="step-item" style="border-bottom: 1px solid var(--border); padding: 1rem 0;">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>تطبيق Network Segmentation</h4>
+                    <p>فصل Workstations عن Servers. تطبيق Zero Trust Network Access. تقييد SMB بين Subnets.</p>
+                </div>
+            </div>
+            <div class="step-item" style="border-bottom: 1px solid var(--border); padding: 1rem 0;">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>تحسين Backup Strategy</h4>
+                    <p>تطبيق 3-2-1 Backup Rule. نسخ Offline/Immutable. اختبار الاسترداد كل شهر.</p>
+                </div>
+            </div>
+            <div class="step-item" style="border-bottom: 1px solid var(--border); padding: 1rem 0;">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>تدريب المستخدمين</h4>
+                    <p>برنامج Security Awareness Training شهري. Phishing Simulation كل أسبوعين.</p>
+                </div>
+            </div>
+            <div class="step-item" style="padding: 1rem 0;">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>تعزيز EDR Coverage</h4>
+                    <p>نشر EDR على جميع Endpoints. تفعيل Automated Response. ربط EDR مع SIEM/SOAR.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="certs">
+    <h2 class="section-title"><span class="icon">TROPHY</span> خريطة الشهادات الاحترافية</h2>
+    <p class="section-desc">
+        مسار الشهادات من المبتدئ إلى الخبير في مجال الاستجابة للحوادث والتحليل الجنائي.
+    </p>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">CompTIA Security+</div>
+            <span class="cert-level level-entry">مبتدئ</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">أفضل نقطة انطلاق في الأمن السيبراني. تغطي مفاهيم الأمن الأساسية بما فيها Incident Response.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">3 سنوات (CEU)</span>
+            <span class="badge badge-low">~$400</span>
+            <span class="badge badge-info">CompTIA</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">CompTIA CySA+ (Cybersecurity Analyst)</div>
+            <span class="cert-level level-entry">مبتدئ-متوسط</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">تركيز على Threat Detection, Analysis, and Response. تغطي SIEM, Vulnerability Management, Incident Response.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">3 سنوات (CEU)</span>
+            <span class="badge badge-low">~$400</span>
+            <span class="badge badge-info">CompTIA</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">BTL1 — Blue Team Level 1</div>
+            <span class="cert-level level-mid">متوسط</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">شهادة عملية 100% من Security Blue Team. اختبار 24 ساعة — Phishing Analysis, SIEM, Threat Hunting, Incident Response.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">مدى الحياة</span>
+            <span class="badge badge-medium">~$400</span>
+            <span class="badge badge-info">Security Blue Team</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">GCIH — GIAC Certified Incident Handler</div>
+            <span class="cert-level level-mid">متوسط</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">شهادة SANS للاستجابة للحوادث. تغطي Detection, Response, Malware Analysis, Memory Forensics. Open Book.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">4 سنوات (CPE)</span>
+            <span class="badge badge-high">~$9,000 (مع الدورة)</span>
+            <span class="badge badge-info">SANS/GIAC</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">GCFA — GIAC Certified Forensic Analyst</div>
+            <span class="cert-level level-pro">متقدم</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">شهادة SANS للتحليل الجنائي المتقدم. Memory Forensics, Disk Forensics, Timeline Analysis, Malware Reverse Engineering.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">4 سنوات (CPE)</span>
+            <span class="badge badge-high">~$9,000 (مع الدورة)</span>
+            <span class="badge badge-info">SANS/GIAC</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">GCTI — GIAC Cyber Threat Intelligence</div>
+            <span class="cert-level level-pro">متقدم</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">شهادة SANS للذكاء التهديدي. IOC Analysis, Attribution, Threat Actor Profiling, Strategic Intelligence.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">4 سنوات (CPE)</span>
+            <span class="badge badge-high">~$9,000 (مع الدورة)</span>
+            <span class="badge badge-info">SANS/GIAC</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">GREM — GIAC Reverse Engineering Malware</div>
+            <span class="cert-level level-expert">خبير</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">أعلى شهادة في تحليل البرمجيات الخبيثة. Reverse Engineering, Assembly Analysis, Deobfuscation, Exploit Analysis.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">4 سنوات (CPE)</span>
+            <span class="badge badge-critical">~$9,000 (مع الدورة)</span>
+            <span class="badge badge-info">SANS/GIAC</span>
+        </div>
+    </div>
+
+    <div class="cert-card">
+        <div class="cert-header">
+            <div class="cert-name">CISSP — Certified Information Systems Security Professional</div>
+            <span class="cert-level level-expert">خبير</span>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">أرقى شهادة في الأمن السيبراني. تغطي جميع Domains بما فيها Incident Response and Recovery. تتطلب 5 سنوات خبرة.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <span class="badge badge-info">3 سنوات (CPE)</span>
+            <span class="badge badge-high">~$750</span>
+            <span class="badge badge-info">(ISC)²</span>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="career" style="background: rgba(255,255,255,0.01);">
+    <h2 class="section-title"><span class="icon">ROCKET</span> المسار الوظيفي</h2>
+    <p class="section-desc">
+        خارطة طريق من المبتدئ إلى خبير في مجال الاستجابة للحوادث والتحليل الجنائي.
+    </p>
+
+    <div class="timeline">
+        <div class="timeline-item">
+            <div class="timeline-number" style="background: var(--gradient-1);">1</div>
+            <div class="timeline-title">الشهر 1-6 — الأساسيات</div>
+            <div class="timeline-content">
+                <ul style="list-style: none;">
+                    <li style="padding: 0.3rem 0;">> تعلم شبكات TCP/IP، Operating Systems (Windows, Linux)</li>
+                    <li style="padding: 0.3rem 0;">> فهم مفاهيم الأمن: CIA Triad, Defense in Depth, Risk Management</li>
+                    <li style="padding: 0.3rem 0;">> إكمال TryHackMe: Pre-Security + Cyber Defense</li>
+                    <li style="padding: 0.3rem 0;">> تعلم SIEM أساسي (Splunk Fundamentals, Microsoft Sentinel)</li>
+                    <li style="padding: 0.3rem 0;">> الحصول على <strong>CompTIA Security+</strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number" style="background: linear-gradient(135deg, #ffd740 0%, #ff6f00 100%);">2</div>
+            <div class="timeline-title">الشهر 6-12 — التخصص</div>
+            <div class="timeline-content">
+                <ul style="list-style: none;">
+                    <li style="padding: 0.3rem 0;">> إتقان Windows Event Analysis (50+ Event IDs)</li>
+                    <li style="padding: 0.3rem 0;">> تعلم KQL وSPL للتحقيق</li>
+                    <li style="padding: 0.3rem 0;">> إكمال BTL1 أو CompTIA CySA+</li>
+                    <li style="padding: 0.3rem 0;">> المشاركة في CTFs (Blue Team/DFIR)</li>
+                    <li style="padding: 0.3rem 0;">> بناء Home Lab: SIEM + Windows Domain + EDR</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number" style="background: linear-gradient(135deg, #ff6f00 0%, #ff3e3e 100%);">3</div>
+            <div class="timeline-title">السنة 1-2 — أول وظيفة</div>
+            <div class="timeline-content">
+                <ul style="list-style: none;">
+                    <li style="padding: 0.3rem 0;">> التقديم على وظائف SOC Analyst Tier 1</li>
+                    <li style="padding: 0.3rem 0;">> تعلم EDR (CrowdStrike, SentinelOne, Microsoft Defender)</li>
+                    <li style="padding: 0.3rem 0;">> إتقان Malware Analysis الأساسي (Static + Dynamic)</li>
+                    <li style="padding: 0.3rem 0;">> التحضير لـ <strong>GCIH</strong> (SANS FOR508)</li>
+                    <li style="padding: 0.3rem 0;">> بناء Portfolio: Writeups, Case Studies, Blog</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number" style="background: linear-gradient(135deg, #ff3e3e 0%, #7c4dff 100%);">4</div>
+            <div class="timeline-title">السنة 2-4 — التعمق</div>
+            <div class="timeline-content">
+                <ul style="list-style: none;">
+                    <li style="padding: 0.3rem 0;">> الترقية لـ SOC Analyst Tier 2 / Incident Responder</li>
+                    <li style="padding: 0.3rem 0;">> الحصول على <strong>GCFA</strong> (Forensics)</li>
+                    <li style="padding: 0.3rem 0;">> تعلم Memory Forensics (Volatility) وNetwork Forensics</li>
+                    <li style="padding: 0.3rem 0;">> Threat Hunting Proactive (YARA, Sigma, IOC Development)</li>
+                    <li style="padding: 0.3rem 0;">> المشاركة في MISP Community وThreat Intel Sharing</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="timeline-item">
+            <div class="timeline-number" style="background: linear-gradient(135deg, #7c4dff 0%, #b388ff 100%);">5</div>
+            <div class="timeline-title">السنة 4-6 — الخبير والقيادي</div>
+            <div class="timeline-content">
+                <ul style="list-style: none;">
+                    <li style="padding: 0.3rem 0;">> قيادة فريق SOC أو IR Team</li>
+                    <li style="padding: 0.3rem 0;">> الحصول على <strong>CISSP</strong> و/أو <strong>GREM</strong></li>
+                    <li style="padding: 0.3rem 0;">> تطوير Custom Tools وAutomation (SOAR, Python)</li>
+                    <li style="padding: 0.3rem 0;">> التحدث في المؤتمرات (SANS, Black Hat, DEF CON)</li>
+                    <li style="padding: 0.3rem 0;">> نشر أبحاث وIOCs للمجتمع الأمني</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-box success" style="margin-top: 3rem;">
+        <h4>SUCCESS نصيحة ذهبية</h4>
+        <p>الفرق بين SOC Analyst جيد وعظيم هو: <strong>Curiosity</strong>. لا تكتفِ بإغلاق التنبيه — اسأل "لماذا حدث هذا؟" و"هل يمكن أن يحدث مرة أخرى؟" و"كيف أمنع حدوثه؟" هذا التفكير هو ما يحول Analyst إلى Hunter.</p>
+    </div>
+</section>
+
+<footer>
+    <p style="font-size: 1.2rem; margin-bottom: 1rem;">SHIELD دليل الاستجابة للحوادث السيبرانية</p>
+    <p>مرجع احترافي لفرق الاستجابة للحوادث — من المبتدئ إلى الخبير</p>
+    <p style="margin-top: 1rem; font-size: 0.8rem;">Built with PASSION for the Cybersecurity Community | 2025</p>
+</footer>
+
+<script>
+    document.querySelectorAll('.nav a').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+            }
+        });
+    });
+
+    window.addEventListener('scroll', () => {
+        const sections = document.querySelectorAll('.section');
+        const navLinks = document.querySelectorAll('.nav a');
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (scrollY >= sectionTop - 200) {
+                current = section.getAttribute('id');
+            }
+        });
+        navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + current) {
+                link.classList.add('active');
+            }
+        });
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('animate');
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.card, .method-card, .cert-card, .timeline-item').forEach(el => {
+        el.style.opacity = '0';
+        observer.observe(el);
+    });
+</script>
+
+</body>
+</html>
